@@ -1,0 +1,3110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f2eee5">
+  <meta name="description" content="Upload a photo of a bill or quote and get every line explained in plain English, charges worth a second look flagged, and a polite note you can send.">
+  <title>Bill Decoder — Know what you’re paying for</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e5a49'/%3E%3Cpath d='M21 15h22v34l-5-4-6 4-6-4-5 4V15Z' fill='none' stroke='%23fffdf8' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M26 24h12M26 31h12' stroke='%23fffdf8' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem('bill-decoder-theme'); } catch (error) {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, "URW Palladio L", Georgia, serif;
+      --font-sans: "Avenir Next", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", Menlo, monospace;
+
+      --bg: #f2eee5;
+      --bg-deep: #e8e1d3;
+      --paper: #fffdf8;
+      --paper-2: #faf6ec;
+      --paper-3: #f4efe3;
+      --ink: #1b2925;
+      --ink-2: #3d4e48;
+      --muted: #66746e;
+      --faint: #8c9792;
+      --line: #e5ddd0;
+      --line-strong: #cdc3b2;
+      --accent: #0e5a49;
+      --accent-strong: #093f33;
+      --accent-ink: #fffdf8;
+      --accent-soft: #dcebe4;
+      --accent-softer: #eef5f1;
+      --check: #8a4f08;
+      --check-bg: #f7ead2;
+      --check-line: #d5a052;
+      --dispute: #9c3526;
+      --dispute-bg: #f8e3dd;
+      --dispute-line: #d78a79;
+      --neutral-bg: #ece6da;
+      --shadow: 0 1px 2px rgba(36, 29, 18, 0.05), 0 22px 48px -28px rgba(36, 29, 18, 0.28);
+      --shadow-soft: 0 1px 2px rgba(36, 29, 18, 0.04), 0 10px 24px -18px rgba(36, 29, 18, 0.2);
+      --focus: #0e5a49;
+      --glow-1: rgba(255, 250, 235, 0.95);
+      --glow-2: rgba(204, 225, 213, 0.55);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0e1513;
+      --bg-deep: #090e0c;
+      --paper: #17201d;
+      --paper-2: #131b18;
+      --paper-3: #1b2521;
+      --ink: #edf3ef;
+      --ink-2: #c8d3cd;
+      --muted: #94a39b;
+      --faint: #74827b;
+      --line: #28342f;
+      --line-strong: #3d4b45;
+      --accent: #83d2b8;
+      --accent-strong: #a9e5d2;
+      --accent-ink: #0b211b;
+      --accent-soft: #1d3b32;
+      --accent-softer: #152a24;
+      --check: #efb66b;
+      --check-bg: #332815;
+      --check-line: #8d642c;
+      --dispute: #f19582;
+      --dispute-bg: #3a1f19;
+      --dispute-line: #8c4a3c;
+      --neutral-bg: #232e29;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 26px 54px -30px rgba(0, 0, 0, 0.85);
+      --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.25), 0 12px 28px -20px rgba(0, 0, 0, 0.6);
+      --focus: #9be4cd;
+      --glow-1: rgba(24, 62, 50, 0.5);
+      --glow-2: rgba(73, 45, 17, 0.24);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(60rem 38rem at 8% -6%, var(--glow-1), transparent 62%),
+        radial-gradient(46rem 34rem at 96% 4%, var(--glow-2), transparent 60%);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    ::selection {
+      background: var(--accent-soft);
+      color: var(--ink);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 50;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--bg);
+      font-weight: 600;
+      text-decoration: none;
+      transform: translateY(-160%);
+      transition: transform 0.18s ease;
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .icon {
+      width: 1em;
+      height: 1em;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Header */
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.55);
+    }
+
+    .brand-mark .icon {
+      width: 20px;
+      height: 20px;
+      stroke-width: 1.8;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .privacy-pill {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .privacy-pill .icon {
+      width: 13px;
+      height: 13px;
+      color: var(--accent);
+    }
+
+    @media (min-width: 560px) {
+      .privacy-pill {
+        display: inline-flex;
+      }
+    }
+
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--paper);
+      color: var(--ink);
+      transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--line-strong);
+      background: var(--paper-3);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn .icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    :root[data-theme="dark"] .icon-sun {
+      display: none;
+    }
+
+    :root:not([data-theme="dark"]) .icon-moon {
+      display: none;
+    }
+
+    /* Shared */
+    .view {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 16px;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 650;
+      letter-spacing: 0.14em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 26px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.65;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 11px 18px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 650;
+      letter-spacing: -0.005em;
+      line-height: 1.2;
+      text-align: center;
+      text-decoration: none;
+      user-select: none;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn .icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 10px 20px -12px rgba(14, 90, 73, 0.65);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-strong);
+    }
+
+    .btn-secondary {
+      border-color: var(--line-strong);
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--ink-2);
+      background: var(--paper-3);
+    }
+
+    .btn-quiet {
+      min-height: 40px;
+      padding-inline: 12px;
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .btn-quiet:hover {
+      background: var(--neutral-bg);
+      color: var(--ink);
+    }
+
+    .btn-wide {
+      width: 100%;
+    }
+
+    .btn.is-copied {
+      background: var(--accent-strong);
+    }
+    /* Home */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+      padding: 26px 0 64px;
+    }
+
+    .hero-copy h1 {
+      margin: 0 0 22px;
+      font-family: var(--font-display);
+      font-size: clamp(2.85rem, 7.2vw, 5.4rem);
+      font-weight: 500;
+      letter-spacing: -0.035em;
+      line-height: 0.97;
+      text-wrap: balance;
+    }
+
+    .hero-copy h1 em {
+      color: var(--accent);
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .lede {
+      max-width: 33rem;
+      margin: 0;
+      color: var(--ink-2);
+      font-size: clamp(1.04rem, 1.6vw, 1.2rem);
+      line-height: 1.58;
+    }
+
+    .upload-shell {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      padding-bottom: 12px;
+    }
+
+    .upload-card {
+      position: relative;
+      padding: clamp(20px, 4vw, 30px) clamp(18px, 4vw, 30px) clamp(26px, 4vw, 34px);
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-radius: 22px 22px 0 0;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .upload-card::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: -12px;
+      left: 0;
+      height: 12px;
+      background: radial-gradient(circle at 6px 0, transparent 5.5px, var(--paper) 5.9px) 0 0 / 12px 12px repeat-x;
+      pointer-events: none;
+    }
+
+    .upload-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .step-kicker {
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 650;
+      letter-spacing: 0.14em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .upload-card h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.65rem, 3.2vw, 2.05rem);
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+    }
+
+    .upload-card h2:focus {
+      outline: none;
+    }
+
+    .card-stamp {
+      flex: none;
+      padding: 6px 9px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 8px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.56rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      line-height: 1.35;
+      text-align: center;
+      text-transform: uppercase;
+      transform: rotate(3deg);
+    }
+
+    .dropzone {
+      padding: 26px 16px 22px;
+      border: 1.5px dashed var(--line-strong);
+      border-radius: 16px;
+      background: var(--paper-2);
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+
+    .dropzone:hover {
+      border-color: var(--accent);
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--accent);
+      background: var(--accent-softer);
+      transform: translateY(-1px);
+    }
+
+    .drop-icon {
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 12px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      transition: transform 0.2s ease;
+    }
+
+    .dropzone:hover .drop-icon,
+    .dropzone.is-dragover .drop-icon {
+      transform: translateY(-2px) rotate(-3deg);
+    }
+
+    .drop-icon .icon {
+      width: 27px;
+      height: 27px;
+    }
+
+    .drop-title {
+      margin: 0;
+      font-size: 1.03rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .drop-sub {
+      margin: 2px 0 14px;
+      color: var(--muted);
+      font-size: 0.87rem;
+    }
+
+    .drop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .drop-hint {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.5;
+    }
+
+    .upload-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      margin-top: 18px;
+    }
+
+    .types {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+
+    .text-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 2px;
+      border: 0;
+      border-bottom: 1px solid transparent;
+      background: none;
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 650;
+    }
+
+    .text-btn:hover {
+      border-bottom-color: currentColor;
+    }
+
+    .text-btn .icon {
+      width: 15px;
+      height: 15px;
+      transition: transform 0.18s ease;
+    }
+
+    .text-btn:hover .icon {
+      transform: translateX(2px);
+    }
+
+    .under-card {
+      max-width: 28rem;
+      margin: 20px auto 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    /* Preview step */
+    .preview-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .preview-frame {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      max-height: 200px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--paper-3);
+      aspect-ratio: 16 / 10;
+    }
+
+    .preview-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .preview-meta {
+      margin: 6px 0 10px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .preview-note {
+      margin: 0 0 16px;
+      color: var(--ink-2);
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .preview-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preview-actions .btn-primary {
+      flex: 1 1 100%;
+    }
+
+    @media (min-width: 460px) {
+      .preview-grid {
+        grid-template-columns: 142px minmax(0, 1fr);
+        align-items: start;
+      }
+
+      .preview-frame {
+        max-height: none;
+        aspect-ratio: 4 / 5;
+      }
+    }
+
+    /* Loading step */
+    .loading-wrap {
+      padding: 4px 0 2px;
+      text-align: center;
+    }
+
+    .scan-receipt {
+      position: relative;
+      width: 112px;
+      height: 132px;
+      margin: 2px auto 18px;
+      padding: 15px 12px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px 6px 2px 2px;
+      background: var(--paper-2);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .scan-line {
+      display: block;
+      height: 5px;
+      margin-bottom: 8px;
+      border-radius: 2px;
+      background: var(--line-strong);
+      opacity: 0.75;
+    }
+
+    .scan-line:nth-child(1) {
+      width: 48%;
+      height: 7px;
+      background: var(--ink-2);
+      opacity: 0.5;
+    }
+
+    .scan-line:nth-child(2) {
+      width: 86%;
+    }
+
+    .scan-line:nth-child(3) {
+      width: 70%;
+    }
+
+    .scan-line:nth-child(4) {
+      width: 92%;
+    }
+
+    .scan-line:nth-child(5) {
+      width: 60%;
+    }
+
+    .scan-line:nth-child(6) {
+      width: 78%;
+    }
+
+    .scan-beam {
+      position: absolute;
+      top: 12px;
+      right: 8px;
+      left: 8px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 14px 4px var(--accent-soft);
+      animation: scan 2.1s ease-in-out infinite;
+    }
+
+    @keyframes scan {
+      0% {
+        opacity: 0.2;
+        transform: translateY(0);
+      }
+      15% {
+        opacity: 1;
+      }
+      85% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0.2;
+        transform: translateY(102px);
+      }
+    }
+
+    .loading-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0 6px;
+      color: var(--accent);
+      font-size: 0.92rem;
+      font-weight: 650;
+    }
+
+    .loading-status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%,
+      100% {
+        opacity: 0.35;
+        transform: scale(0.85);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .loading-note {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+
+    /* Error step */
+    .error-icon {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      margin-bottom: 12px;
+      border-radius: 50%;
+      background: var(--dispute-bg);
+      color: var(--dispute);
+    }
+
+    .error-icon .icon {
+      width: 22px;
+      height: 22px;
+    }
+
+    .error-message {
+      margin: 8px 0 6px;
+      color: var(--ink-2);
+      font-size: 0.94rem;
+      line-height: 1.58;
+    }
+
+    .error-privacy {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .error-privacy .icon {
+      width: 13px;
+      height: 13px;
+      color: var(--accent);
+    }
+
+    .error-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Promise list */
+    .promise-list {
+      max-width: 34rem;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--line);
+      list-style: none;
+    }
+
+    .promise-item {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 10px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .promise-num {
+      padding-top: 4px;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+    }
+
+    .promise-text strong {
+      display: block;
+      color: var(--ink);
+      font-size: 0.95rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .promise-text span {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.89rem;
+      line-height: 1.45;
+    }
+    /* Field notes */
+    .field-notes {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 26px;
+      padding: 42px 0 72px;
+      border-top: 1px solid var(--line);
+    }
+
+    .notes-intro .eyebrow {
+      margin-bottom: 14px;
+    }
+
+    .notes-intro h2 {
+      margin: 0 0 14px;
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4vw, 3.1rem);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.02;
+      text-wrap: balance;
+    }
+
+    .notes-intro p:last-child {
+      max-width: 28rem;
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 0.97rem;
+      line-height: 1.65;
+    }
+
+    .notes-list {
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--line-strong);
+      list-style: none;
+    }
+
+    .notes-list li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .note-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-self: start;
+      align-self: start;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 650;
+      letter-spacing: 0.06em;
+      line-height: 1.3;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .tag-amber {
+      background: var(--check-bg);
+      color: var(--check);
+    }
+
+    .tag-rust {
+      background: var(--dispute-bg);
+      color: var(--dispute);
+    }
+
+    .notes-list p {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 0.94rem;
+      line-height: 1.62;
+    }
+
+    .notes-list strong {
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    /* Footer */
+    .site-footer {
+      padding: 32px 20px 44px;
+      border-top: 1px solid var(--line);
+    }
+
+    .footer-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .footer-brand .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+    }
+
+    .footer-brand .brand-mark .icon {
+      width: 17px;
+      height: 17px;
+    }
+
+    .footer-fine {
+      max-width: 42rem;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.6;
+    }
+
+    .footer-meta {
+      margin: 0;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.02em;
+      line-height: 1.6;
+    }
+
+    /* Result */
+    #result-view {
+      max-width: 1080px;
+      padding-bottom: 66px;
+    }
+
+    .result-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0 16px;
+    }
+
+    .example-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--check-bg);
+      color: var(--check);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      line-height: 1.3;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .receipt {
+      position: relative;
+      margin-bottom: 12px;
+      padding: clamp(24px, 4.5vw, 44px) clamp(20px, 4.5vw, 44px) clamp(26px, 4vw, 38px);
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-radius: 22px 22px 0 0;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .receipt::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 6px;
+      border-radius: 22px 22px 0 0;
+      background: var(--accent);
+      opacity: 0.9;
+    }
+
+    .receipt::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: -12px;
+      left: 0;
+      height: 12px;
+      background: radial-gradient(circle at 6px 0, transparent 5.5px, var(--paper) 5.9px) 0 0 / 12px 12px repeat-x;
+      pointer-events: none;
+    }
+
+    .receipt-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px 24px;
+      padding-top: 4px;
+    }
+
+    .receipt-kicker {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 650;
+      letter-spacing: 0.14em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .receipt-provider {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: clamp(2.05rem, 5.2vw, 3.5rem);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .receipt-provider:focus {
+      outline: none;
+    }
+
+    .receipt-sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .receipt-total {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      min-width: 158px;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--paper-2);
+    }
+
+    .receipt-total span {
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 650;
+      letter-spacing: 0.12em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .receipt-total strong {
+      font-family: var(--font-mono);
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 650;
+      letter-spacing: -0.04em;
+      line-height: 1.15;
+    }
+
+    .receipt-total strong.is-empty {
+      padding-top: 4px;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      font-weight: 650;
+      letter-spacing: 0;
+    }
+
+    .receipt-summary {
+      max-width: 54rem;
+      margin: 22px 0 0;
+      color: var(--ink-2);
+      font-size: 1.03rem;
+      line-height: 1.66;
+    }
+
+    .receipt-rule {
+      height: 1px;
+      margin: 24px 0 18px;
+      background-image: linear-gradient(90deg, var(--line-strong) 45%, transparent 45%);
+      background-repeat: repeat-x;
+      background-size: 9px 1px;
+    }
+
+    .result-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+    }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--paper-2);
+      color: var(--ink-2);
+      font-size: 0.77rem;
+      font-weight: 650;
+      line-height: 1.3;
+    }
+
+    .stat-chip .icon {
+      width: 14px;
+      height: 14px;
+    }
+
+    .stat-chip.stat-check {
+      border-color: transparent;
+      background: var(--check-bg);
+      color: var(--check);
+    }
+
+    .stat-chip.stat-dispute {
+      border-color: transparent;
+      background: var(--dispute-bg);
+      color: var(--dispute);
+    }
+
+    .stat-chip.stat-clear {
+      border-color: transparent;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .lines-section {
+      padding: 32px 0 8px;
+    }
+
+    .section-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px 24px;
+      margin-bottom: 14px;
+    }
+
+    .section-heading .eyebrow {
+      margin-bottom: 8px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+      font-weight: 500;
+      letter-spacing: -0.028em;
+      line-height: 1.02;
+    }
+
+    .section-sub {
+      max-width: 38rem;
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.55;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 4px;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .dot-check {
+      background: var(--check-line);
+    }
+
+    .dot-dispute {
+      background: var(--dispute-line);
+    }
+
+    .lines-column-head {
+      display: none;
+    }
+
+    .line-list {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--paper);
+      box-shadow: var(--shadow-soft);
+      list-style: none;
+    }
+
+    .line-item {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .line-item + .line-item {
+      border-top: 1px dashed var(--line-strong);
+    }
+
+    .line-item[data-flag="check"] {
+      box-shadow: inset 4px 0 0 var(--check-line);
+    }
+
+    .line-item[data-flag="dispute"] {
+      box-shadow: inset 4px 0 0 var(--dispute-line);
+    }
+
+    .line-receipt {
+      padding: 18px 20px 14px 24px;
+      background: var(--paper);
+    }
+
+    .line-item[data-flag="check"] .line-receipt {
+      background: linear-gradient(90deg, var(--check-bg) 0%, var(--paper) 64%);
+    }
+
+    .line-item[data-flag="dispute"] .line-receipt {
+      background: linear-gradient(90deg, var(--dispute-bg) 0%, var(--paper) 64%);
+    }
+
+    .line-index {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+    }
+
+    .line-main {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .line-label {
+      max-width: 78%;
+      color: var(--ink);
+      font-size: 0.98rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .line-dots {
+      flex: 1;
+      min-width: 12px;
+      border-bottom: 1.5px dotted var(--line-strong);
+      transform: translateY(-3px);
+    }
+
+    .line-amount {
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.94rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .line-amount.is-credit {
+      color: var(--accent);
+    }
+
+    .line-amount.is-empty {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .line-note {
+      padding: 16px 20px 20px;
+      border-top: 1px dashed var(--line);
+      background: var(--paper-2);
+    }
+
+    .note-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .flag-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px 4px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.3;
+    }
+
+    .flag-badge .icon {
+      width: 13px;
+      height: 13px;
+    }
+
+    .flag-check {
+      background: var(--check-bg);
+      color: var(--check);
+    }
+
+    .flag-dispute {
+      background: var(--dispute-bg);
+      color: var(--dispute);
+    }
+
+    .flag-type {
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .explanation {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 0.94rem;
+      line-height: 1.62;
+    }
+
+    .flag-reason {
+      margin: 10px 0 0;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+      color: var(--ink-2);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .line-item[data-flag="check"] .flag-reason {
+      border-color: var(--check-line);
+    }
+
+    .line-item[data-flag="dispute"] .flag-reason {
+      border-color: var(--dispute-line);
+    }
+
+    .flag-reason strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .range {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 5px 10px;
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px dotted var(--line-strong);
+    }
+
+    .range-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 650;
+      letter-spacing: 0.1em;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+
+    .range-label .icon {
+      width: 13px;
+      height: 13px;
+    }
+
+    .range-label em {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.56rem;
+      font-style: normal;
+      letter-spacing: 0.06em;
+    }
+
+    .range-values {
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .range-note {
+      flex-basis: 100%;
+      color: var(--muted);
+      font-size: 0.79rem;
+      line-height: 1.5;
+    }
+
+    .all-clear {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-top: 18px;
+      padding: 18px 20px;
+      border: 1px solid var(--accent-soft);
+      border-radius: 16px;
+      background: var(--accent-softer);
+    }
+
+    .all-clear-icon {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .all-clear-icon .icon {
+      width: 17px;
+      height: 17px;
+    }
+
+    .all-clear h3 {
+      margin: 0 0 4px;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .all-clear p {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .message-section {
+      position: relative;
+      margin-top: 30px;
+      padding: clamp(20px, 3.5vw, 32px);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--paper);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .message-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px 20px;
+      margin-bottom: 8px;
+    }
+
+    .message-head .eyebrow {
+      margin-bottom: 8px;
+    }
+
+    .message-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 3vw, 2.3rem);
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+    }
+
+    .message-help {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.55;
+    }
+
+    .message-text {
+      display: block;
+      width: 100%;
+      min-height: 190px;
+      padding: 16px 18px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      outline: none;
+      background: var(--paper-2);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      line-height: 1.65;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .message-text:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .fine-print {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      margin-top: 26px;
+      padding: 18px 20px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .fine-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.55;
+    }
+
+    .fine-item .icon {
+      width: 15px;
+      height: 15px;
+      margin-top: 2px;
+      color: var(--accent);
+    }
+
+    .fine-item strong {
+      display: block;
+      margin-bottom: 1px;
+      color: var(--ink-2);
+      font-size: 0.8rem;
+      font-weight: 650;
+    }
+    /* Larger screens */
+    @media (min-width: 600px) {
+      .notes-list li {
+        grid-template-columns: 156px minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+        padding: 20px 0;
+      }
+
+      .fine-print {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 22px;
+      }
+    }
+
+    @media (min-width: 820px) {
+      .lines-column-head {
+        display: grid;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        padding: 0 24px 9px;
+        color: var(--muted);
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 650;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      .lines-column-head span:last-child {
+        padding-left: 26px;
+      }
+
+      .line-item {
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+      }
+
+      .line-receipt {
+        padding: 22px 24px 22px 26px;
+      }
+
+      .line-note {
+        padding: 22px 26px;
+        border-top: 0;
+        border-left: 1px dashed var(--line-strong);
+      }
+    }
+
+    @media (min-width: 860px) {
+      .footer-inner {
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) auto;
+        gap: 40px;
+        align-items: start;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .field-notes {
+        grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+        gap: clamp(40px, 7vw, 96px);
+        padding: 64px 0 92px;
+      }
+    }
+
+    @media (min-width: 980px) {
+      .hero {
+        grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+        grid-template-areas:
+          "copy upload"
+          "promises upload";
+        column-gap: clamp(40px, 6vw, 84px);
+        row-gap: 38px;
+        align-items: start;
+        padding: 58px 0 88px;
+      }
+
+      .hero-copy {
+        grid-area: copy;
+        align-self: end;
+      }
+
+      .upload-shell {
+        grid-area: upload;
+        align-self: center;
+      }
+
+      .promise-list {
+        grid-area: promises;
+      }
+    }
+
+    @media (min-width: 1100px) {
+      .site-header {
+        padding-top: 24px;
+        padding-bottom: 24px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.001ms !important;
+      }
+
+      .scan-beam {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5v-17Z"/><path d="M9 8h6M9 12h6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3l1.4-2h7.2l1.4 2h3A1.5 1.5 0 0 1 21.5 10v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-5 3.5 3.5L16 12l4 4.5"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 9v4.5M12 16.8v.2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.4 3.1 7.6 7.5 9.5 4.4-1.9 7.5-5.1 7.5-9.5V6L12 3Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Bill Decoder home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg class="icon"><use href="#i-receipt"></use></svg>
+      </span>
+      <span>Bill Decoder</span>
+    </a>
+    <div class="header-right">
+      <span class="privacy-pill">
+        <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+        Private by default
+      </span>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme" title="Switch theme">
+        <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+        <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="home-view" class="view">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Bills, plainly explained</p>
+          <h1>Know what you’re <em>paying for.</em></h1>
+          <p class="lede">Upload a bill or quote. We’ll translate every line, flag charges worth a second look, and draft the note to ask about them.</p>
+        </div>
+
+        <div class="upload-shell">
+          <section class="upload-card" aria-labelledby="upload-title">
+            <div id="upload-step" class="step">
+              <div class="upload-card-head">
+                <div>
+                  <p class="step-kicker">Start here</p>
+                  <h2 id="upload-title" tabindex="-1">Add a bill or quote</h2>
+                </div>
+                <span class="card-stamp" aria-hidden="true">No account<br>needed</span>
+              </div>
+
+              <div id="dropzone" class="dropzone" role="group" aria-label="Add a bill or quote photo" aria-describedby="drop-hint">
+                <div class="drop-icon" aria-hidden="true">
+                  <svg class="icon"><use href="#i-receipt"></use></svg>
+                </div>
+                <p class="drop-title">Drop a photo here</p>
+                <p class="drop-sub">or pick one from your phone or computer</p>
+                <div class="drop-actions">
+                  <button id="camera-btn" class="btn btn-primary" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#i-camera"></use></svg>
+                    Take a photo
+                  </button>
+                  <button id="choose-btn" class="btn btn-secondary" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>
+                    Choose a photo
+                  </button>
+                </div>
+                <p id="drop-hint" class="drop-hint">JPG, PNG, HEIC or a screenshot · up to 8 MB</p>
+              </div>
+
+              <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
+              <input id="file-input" type="file" accept="image/*" hidden>
+
+              <div class="upload-foot">
+                <p class="types">Phone · Internet · Utility · Auto · Contractor · Medical</p>
+                <button id="sample-btn" class="text-btn" type="button">
+                  See an example
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="preview-step" class="step" hidden>
+              <div class="preview-grid">
+                <div class="preview-frame">
+                  <img id="preview-img" alt="">
+                </div>
+                <div class="preview-info">
+                  <p class="step-kicker">Ready to read</p>
+                  <h2>This one looks good.</h2>
+                  <p id="preview-meta" class="preview-meta"></p>
+                  <p class="preview-note">We’ll resize it in your browser if it’s large, send it for one reading, and keep nothing.</p>
+                  <div class="preview-actions">
+                    <button id="decode-btn" class="btn btn-primary" type="button">
+                      Decode this bill
+                      <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                    </button>
+                    <button id="change-btn" class="btn btn-secondary" type="button">Choose another</button>
+                    <button id="remove-btn" class="btn btn-quiet" type="button">Remove</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="loading-step" class="step" hidden>
+              <div class="loading-wrap">
+                <div class="scan-receipt" aria-hidden="true">
+                  <span class="scan-line"></span>
+                  <span class="scan-line"></span>
+                  <span class="scan-line"></span>
+                  <span class="scan-line"></span>
+                  <span class="scan-line"></span>
+                  <span class="scan-line"></span>
+                  <span class="scan-beam"></span>
+                </div>
+                <p class="step-kicker">One moment</p>
+                <h2>Reading your bill…</h2>
+                <p id="loading-status" class="loading-status" aria-live="polite">Tidying up your photo</p>
+                <p class="loading-note">Usually just a few seconds. Keep this tab open while we go line by line.</p>
+                <button id="cancel-btn" class="btn btn-quiet" type="button">Cancel</button>
+              </div>
+            </div>
+
+            <div id="error-step" class="step" hidden>
+              <div class="error-wrap">
+                <div class="error-icon" aria-hidden="true">
+                  <svg class="icon"><use href="#i-alert"></use></svg>
+                </div>
+                <p class="step-kicker">Let’s try that again</p>
+                <h2 id="error-title">We hit a snag.</h2>
+                <p id="error-message" class="error-message"></p>
+                <p class="error-privacy">
+                  <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+                  Your photo wasn’t saved.
+                </p>
+                <div class="error-actions">
+                  <button id="error-retry-btn" class="btn btn-primary" type="button">Try again</button>
+                  <button id="error-choose-btn" class="btn btn-secondary" type="button">Choose another photo</button>
+                </div>
+              </div>
+            </div>
+          </section>
+          <p class="under-card">No account. No saved photos. Just a clearer view of your bill.</p>
+        </div>
+
+        <ol class="promise-list" aria-label="What you get">
+          <li class="promise-item">
+            <span class="promise-num">01</span>
+            <span class="promise-text">
+              <strong>Every line, in plain English</strong>
+              <span>What each charge is for, without the fine-print fog.</span>
+            </span>
+          </li>
+          <li class="promise-item">
+            <span class="promise-num">02</span>
+            <span class="promise-text">
+              <strong>A second opinion on odd charges</strong>
+              <span>Duplicates, vague fees and prices that sit well above typical.</span>
+            </span>
+          </li>
+          <li class="promise-item">
+            <span class="promise-num">03</span>
+            <span class="promise-text">
+              <strong>A note you can actually send</strong>
+              <span>Polite, specific and ready to copy when you want to ask.</span>
+            </span>
+          </li>
+        </ol>
+      </div>
+
+      <section class="field-notes" aria-labelledby="notes-title">
+        <div class="notes-intro">
+          <p class="eyebrow">From the margin</p>
+          <h2 id="notes-title">What tends to deserve a second look</h2>
+          <p>We don’t flag a charge just because it’s big. These are the patterns that usually earn a polite question.</p>
+        </div>
+        <ul class="notes-list">
+          <li>
+            <span class="note-tag tag-amber">Possible duplicate</span>
+            <p><strong>Two similar lines.</strong> The same protection plan, delivery fee or “service charge” appearing twice — or a credit that shows up on page one and vanishes on page two.</p>
+          </li>
+          <li>
+            <span class="note-tag tag-amber">Vague fee</span>
+            <p><strong>A name that explains nothing.</strong> “Regulatory recovery” or “administrative fee” is usually set by the company, not the government. It’s fair to ask what it pays for.</p>
+          </li>
+          <li>
+            <span class="note-tag tag-rust">Worth pushing back</span>
+            <p><strong>A fee that contradicts the page.</strong> A late fee when the due date fell on a weekend, a charge for equipment you returned, or a total that doesn’t match the lines above it.</p>
+          </li>
+        </ul>
+      </section>
+    </section>
+    <section id="result-view" class="view" hidden aria-labelledby="result-heading">
+      <div class="result-topbar">
+        <button id="new-bill-btn" class="btn btn-quiet" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+          Decode another
+        </button>
+        <span id="example-ribbon" class="example-ribbon" hidden>Example result</span>
+      </div>
+
+      <article class="receipt" aria-labelledby="result-heading">
+        <header class="receipt-head">
+          <div>
+            <p id="doc-type" class="receipt-kicker">Bill or quote</p>
+            <h1 id="result-heading" class="receipt-provider" tabindex="-1">Provider</h1>
+            <p id="doc-sub" class="receipt-sub"></p>
+          </div>
+          <div class="receipt-total">
+            <span>Total on document</span>
+            <strong id="doc-total">—</strong>
+          </div>
+        </header>
+        <p id="doc-summary" class="receipt-summary"></p>
+        <div class="receipt-rule" aria-hidden="true"></div>
+        <div id="result-stats" class="result-stats" aria-label="Summary of findings"></div>
+      </article>
+
+      <section class="lines-section" aria-labelledby="lines-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Line by line</p>
+            <h2 id="lines-title">The receipt, with notes</h2>
+            <p class="section-sub">Each line is paired with a plain-English note. Ranges are rough estimates, not quotes.</p>
+          </div>
+          <div class="legend" aria-label="Flag legend">
+            <span class="legend-item"><i class="dot dot-check" aria-hidden="true"></i>Check this</span>
+            <span class="legend-item"><i class="dot dot-dispute" aria-hidden="true"></i>Push back</span>
+          </div>
+        </div>
+        <div class="lines-column-head" aria-hidden="true">
+          <span>Receipt line</span>
+          <span>What it means</span>
+        </div>
+        <ol id="line-list" class="line-list"></ol>
+        <div id="all-clear" class="all-clear" hidden>
+          <span class="all-clear-icon" aria-hidden="true">
+            <svg class="icon"><use href="#i-check"></use></svg>
+          </span>
+          <div>
+            <h3>Nothing unusual stood out.</h3>
+            <p>That doesn’t guarantee the bill is error-free, but there’s no obvious duplicate, vague fee or above-typical charge to ask about. If something still feels off, compare it with last month’s bill.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="message-section" class="message-section" hidden aria-labelledby="message-title">
+        <div class="message-head">
+          <div>
+            <p class="eyebrow">Ready to send</p>
+            <h2 id="message-title">Your note to <span id="message-provider">your provider</span></h2>
+          </div>
+          <button id="copy-btn" class="btn btn-primary" type="button">
+            <svg class="icon" aria-hidden="true"><use id="copy-icon-use" href="#i-copy"></use></svg>
+            <span id="copy-label">Copy message</span>
+          </button>
+        </div>
+        <p class="message-help">Edit it if you like, then copy and send it by email, chat or the provider’s contact form.</p>
+        <textarea id="message-text" class="message-text" spellcheck="true" aria-label="Message to send to your provider"></textarea>
+      </section>
+
+      <div class="fine-print">
+        <div class="fine-item">
+          <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+          <div><strong>A reading aid, not advice</strong>We explain and flag; we don’t give legal, financial or medical advice. Check the original document before acting.</div>
+        </div>
+        <div class="fine-item">
+          <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+          <div><strong>Ranges are estimates</strong>Typical price ranges are rough market guides, not quotes. They vary by region, provider and date.</div>
+        </div>
+        <div class="fine-item">
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <div><strong>In memory, never stored</strong>Your photo is resized in your browser, sent for one reading through Fireworks AI, and not saved by this app.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon"><use href="#i-receipt"></use></svg>
+        </span>
+        <span>Bill Decoder</span>
+      </div>
+      <p class="footer-fine">A reading aid, not financial, legal or medical advice. Price ranges are estimates, not quotes. Photos are processed in memory and never stored by this app; they are sent to Fireworks AI only for the reading you ask for.</p>
+      <p class="footer-meta">© <span id="year">2026</span> Harshika Santoshi · MIT License</p>
+    </div>
+  </footer>
+  <div id="announcer" class="sr-only" aria-live="polite"></div>
+  <script>
+    (function () {
+      'use strict';
+
+      const THEME_KEY = 'bill-decoder-theme';
+      const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+      const MAX_EDGE = 2000;
+      const MAX_SEND_BYTES = 3000000;
+
+      const DOC_TYPE_LABELS = {
+        phone: 'Phone bill',
+        internet: 'Internet bill',
+        utility: 'Utility bill',
+        auto_repair: 'Auto repair quote or invoice',
+        home_contractor: 'Home contractor quote or invoice',
+        medical: 'Medical bill',
+        other: 'Bill or quote'
+      };
+
+      const FLAG_TYPE_LABELS = {
+        duplicate: 'Possible duplicate',
+        unusual: 'Unusual charge',
+        vague: 'Vague description',
+        above_typical: 'Above typical range',
+        fee: 'Fee to question',
+        upsell: 'Possible upsell',
+        promo_ended: 'Promo ended',
+        provider_outage: 'Provider-side issue',
+        other: 'Worth checking'
+      };
+
+      const ERROR_TITLES = {
+        NOT_A_BILL: 'That doesn’t look like a bill or quote',
+        UNREADABLE: 'That photo is hard to read',
+        IMAGE_TOO_LARGE: 'That photo is a little too big',
+        FILE_TOO_LARGE: 'That photo is a little too big',
+        UNSUPPORTED_IMAGE: 'That file type won’t work',
+        WEBP_UNSUPPORTED: 'That file type won’t work',
+        INVALID_IMAGE: 'That image couldn’t be opened',
+        IMAGE_DECODE: 'That image couldn’t be opened',
+        TIMEOUT: 'That took a little too long',
+        NETWORK: 'We couldn’t reach the decoder',
+        RATE_LIMITED: 'The decoder needs a breather',
+        SERVER_NOT_CONFIGURED: 'The decoder isn’t set up yet',
+        UPSTREAM_AUTH: 'The decoder’s key needs attention',
+        MODEL_NOT_FOUND: 'The model name needs attention',
+        BAD_MODEL_OUTPUT: 'That bill didn’t come through clearly',
+        BAD_RESPONSE: 'The decoder sent back an empty answer',
+        UPSTREAM_BAD_REQUEST: 'That image couldn’t be processed',
+        UPSTREAM_ERROR: 'The reading service hiccuped',
+        INTERNAL: 'Something went wrong on our side'
+      };
+
+      const NON_RETRYABLE = new Set([
+        'NOT_A_BILL',
+        'UNREADABLE',
+        'IMAGE_TOO_LARGE',
+        'FILE_TOO_LARGE',
+        'UNSUPPORTED_IMAGE',
+        'WEBP_UNSUPPORTED',
+        'INVALID_IMAGE',
+        'IMAGE_DECODE'
+      ]);
+
+      const SAMPLE_RESULT = {
+        is_bill_or_quote: true,
+        is_readable: true,
+        document_type: 'phone',
+        provider: 'Northline Mobile',
+        document_title: 'Mobile bill',
+        period: 'November 2026',
+        currency_code: 'USD',
+        currency_symbol: '$',
+        total: 116.61,
+        summary: 'This is a $116.61 monthly mobile bill, and most of it is routine. Four charges are worth a second look: a late fee that may be waivable, a protection plan you may not have asked for, and two fees whose names don’t explain much.',
+        line_items: [
+          {
+            label: 'Unlimited Plus plan',
+            amount: 65,
+            explanation: 'This is the base monthly price for your single line of unlimited talk, text and data. Add-ons, fees and taxes come on top.',
+            flag: 'none',
+            flag_type: 'none',
+            flag_reason: null,
+            typical_range: {
+              low: 50,
+              high: 80,
+              note: 'Typical monthly price for one unlimited line in the US; varies by carrier and promotions.'
+            }
+          },
+          {
+            label: 'Line access fee',
+            amount: 20,
+            explanation: 'A carrier charge for connecting your phone to the network. It isn’t a government tax, even though it sits near the taxes on the bill.',
+            flag: 'check',
+            flag_type: 'fee',
+            flag_reason: 'This fee is often folded into the advertised plan price. Ask whether it can be removed or explained.',
+            typical_range: {
+              low: 0,
+              high: 25,
+              note: 'Some plans include this in the main price; others list it separately.'
+            }
+          },
+          {
+            label: 'Device Protection Plan',
+            amount: 17,
+            explanation: 'An optional insurance-style add-on that covers loss, theft or accidental damage. It’s separate from your monthly plan.',
+            flag: 'check',
+            flag_type: 'unusual',
+            flag_reason: 'No enrollment date is shown. If you didn’t add this on purpose, it’s usually easy to cancel for a refund.',
+            typical_range: {
+              low: 8,
+              high: 18,
+              note: 'Typical monthly cost for phone protection through a major US carrier; depends on the device.'
+            }
+          },
+          {
+            label: 'Autopay & paperless discount',
+            amount: -10,
+            explanation: 'A credit for letting the carrier charge your bill automatically and send it online instead of by mail.',
+            flag: 'none',
+            flag_type: 'none',
+            flag_reason: null,
+            typical_range: null
+          },
+          {
+            label: 'Late payment fee',
+            amount: 15,
+            explanation: 'A penalty for paying after the due date shown on your previous bill. Carriers can usually waive one as a courtesy.',
+            flag: 'dispute',
+            flag_type: 'fee',
+            flag_reason: 'The previous balance was paid on time and the due date fell on a Sunday. Ask for a one-time waiver.',
+            typical_range: {
+              low: 0,
+              high: 15,
+              note: 'Most US carriers charge $5–$15 for a late payment; many waive a first one.'
+            }
+          },
+          {
+            label: 'Regulatory Recovery Fee',
+            amount: 3.49,
+            explanation: 'A fee the carrier says covers the cost of following government rules. The carrier sets it, so the name and amount can change.',
+            flag: 'check',
+            flag_type: 'fee',
+            flag_reason: 'This is a carrier charge, not a government tax. Ask what it recovers and whether it can be removed.',
+            typical_range: null
+          },
+          {
+            label: 'State & local sales tax',
+            amount: 6.12,
+            explanation: 'Tax charged by your state and local government on the taxable part of your phone service.',
+            flag: 'none',
+            flag_type: 'none',
+            flag_reason: null,
+            typical_range: null
+          }
+        ],
+        message: `Hello Northline Mobile team,
+
+Could you please help me review a few charges on my November 2026 bill? I was charged a $15.00 late payment fee, but I believe my previous payment was on time and the due date fell on a Sunday, so I’d like to request a one-time waiver. I also see a $17.00 Device Protection Plan that I don’t recall signing up for; please cancel it and let me know if a refund is possible. Finally, could you explain the $20.00 Line Access Fee and the $3.49 Regulatory Recovery Fee, including whether either can be removed?
+
+Please reply in writing when you’ve had a chance to look. Thank you for your help.`
+      };
+
+      const els = {
+        themeToggle: document.getElementById('theme-toggle'),
+        brand: document.querySelector('.brand'),
+        announcer: document.getElementById('announcer'),
+        year: document.getElementById('year'),
+        homeView: document.getElementById('home-view'),
+        resultView: document.getElementById('result-view'),
+        uploadTitle: document.getElementById('upload-title'),
+        uploadStep: document.getElementById('upload-step'),
+        previewStep: document.getElementById('preview-step'),
+        loadingStep: document.getElementById('loading-step'),
+        errorStep: document.getElementById('error-step'),
+        dropzone: document.getElementById('dropzone'),
+        cameraBtn: document.getElementById('camera-btn'),
+        chooseBtn: document.getElementById('choose-btn'),
+        sampleBtn: document.getElementById('sample-btn'),
+        cameraInput: document.getElementById('camera-input'),
+        fileInput: document.getElementById('file-input'),
+        previewImg: document.getElementById('preview-img'),
+        previewMeta: document.getElementById('preview-meta'),
+        decodeBtn: document.getElementById('decode-btn'),
+        changeBtn: document.getElementById('change-btn'),
+        removeBtn: document.getElementById('remove-btn'),
+        loadingStatus: document.getElementById('loading-status'),
+        cancelBtn: document.getElementById('cancel-btn'),
+        errorTitle: document.getElementById('error-title'),
+        errorMessage: document.getElementById('error-message'),
+        errorRetryBtn: document.getElementById('error-retry-btn'),
+        errorChooseBtn: document.getElementById('error-choose-btn'),
+        newBillBtn: document.getElementById('new-bill-btn'),
+        exampleRibbon: document.getElementById('example-ribbon'),
+        docType: document.getElementById('doc-type'),
+        resultHeading: document.getElementById('result-heading'),
+        docSub: document.getElementById('doc-sub'),
+        docTotal: document.getElementById('doc-total'),
+        docSummary: document.getElementById('doc-summary'),
+        resultStats: document.getElementById('result-stats'),
+        lineList: document.getElementById('line-list'),
+        allClear: document.getElementById('all-clear'),
+        messageSection: document.getElementById('message-section'),
+        messageProvider: document.getElementById('message-provider'),
+        messageText: document.getElementById('message-text'),
+        copyBtn: document.getElementById('copy-btn'),
+        copyIconUse: document.getElementById('copy-icon-use'),
+        copyLabel: document.getElementById('copy-label')
+      };
+
+      const state = {
+        file: null,
+        previewUrl: null,
+        result: null,
+        example: false,
+        abortController: null,
+        cancelRequested: false,
+        decodeRun: 0,
+        loadingTimer: null,
+        copyResetTimer: null
+      };
+
+      function getStoredTheme() {
+        try {
+          const value = localStorage.getItem(THEME_KEY);
+          return value === 'light' || value === 'dark' ? value : null;
+        } catch (error) {
+          return null;
+        }
+      }
+
+      function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+        els.themeToggle.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+        els.themeToggle.setAttribute('title', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', isDark ? '#0e1513' : '#f2eee5');
+      }
+
+      function initTheme() {
+        applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+
+        const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        if (media) {
+          const handleChange = (event) => {
+            if (!getStoredTheme()) applyTheme(event.matches ? 'dark' : 'light');
+          };
+          if (typeof media.addEventListener === 'function') media.addEventListener('change', handleChange);
+          else if (typeof media.addListener === 'function') media.addListener(handleChange);
+        }
+
+        els.themeToggle.addEventListener('click', () => {
+          const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          try { localStorage.setItem(THEME_KEY, next); } catch (error) {}
+          applyTheme(next);
+        });
+      }
+
+      function announce(text) {
+        els.announcer.textContent = '';
+        window.setTimeout(() => { els.announcer.textContent = text; }, 30);
+      }
+
+      function make(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = text;
+        return node;
+      }
+
+      function icon(name, className) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', className || 'icon');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        use.setAttribute('href', '#i-' + name);
+        svg.appendChild(use);
+        return svg;
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
+      function formatMoney(amount, code) {
+        if (amount === null || amount === undefined || !Number.isFinite(Number(amount))) return '—';
+        const value = Number(amount);
+        try {
+          return new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: code || 'USD',
+            currencyDisplay: 'narrowSymbol'
+          }).format(value);
+        } catch (error) {
+          const sign = value < 0 ? '-' : '';
+          return sign + (code || '') + ' ' + Math.abs(value).toFixed(2);
+        }
+      }
+
+      function clientError(code, message) {
+        return { code: code, message: message };
+      }
+
+      function reduceMotion() {
+        return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      }
+
+      function setUploadStep(step) {
+        els.uploadStep.hidden = step !== 'upload';
+        els.previewStep.hidden = step !== 'preview';
+        els.loadingStep.hidden = step !== 'loading';
+        els.errorStep.hidden = step !== 'error';
+      }
+
+      function clearPreviewUrl() {
+        if (state.previewUrl) {
+          URL.revokeObjectURL(state.previewUrl);
+          state.previewUrl = null;
+        }
+        els.previewImg.removeAttribute('src');
+      }
+
+      function resetCopyButton() {
+        if (state.copyResetTimer) {
+          clearTimeout(state.copyResetTimer);
+          state.copyResetTimer = null;
+        }
+        els.copyLabel.textContent = 'Copy message';
+        els.copyIconUse.setAttribute('href', '#i-copy');
+        els.copyBtn.classList.remove('is-copied');
+      }
+
+      const LOADING_MESSAGES = [
+        'Tidying up your photo',
+        'Reading the charges',
+        'Checking for duplicates and odd fees',
+        'Looking up typical ranges',
+        'Writing your note'
+      ];
+      let loadingIndex = 0;
+
+      function stopLoadingMessages() {
+        if (state.loadingTimer) {
+          clearInterval(state.loadingTimer);
+          state.loadingTimer = null;
+        }
+      }
+
+      function startLoadingMessages() {
+        stopLoadingMessages();
+        loadingIndex = 0;
+        els.loadingStatus.textContent = LOADING_MESSAGES[0];
+        state.loadingTimer = window.setInterval(() => {
+          loadingIndex = Math.min(loadingIndex + 1, LOADING_MESSAGES.length - 1);
+          els.loadingStatus.textContent = LOADING_MESSAGES[loadingIndex];
+        }, 3600);
+      }
+
+      function showHome() {
+        stopLoadingMessages();
+        if (state.abortController) {
+          state.abortController.abort();
+          state.abortController = null;
+        }
+        state.decodeRun += 1;
+        state.cancelRequested = true;
+        state.file = null;
+        state.result = null;
+        state.example = false;
+        clearPreviewUrl();
+        els.fileInput.value = '';
+        els.cameraInput.value = '';
+        resetCopyButton();
+        els.resultView.hidden = true;
+        els.homeView.hidden = false;
+        setUploadStep('upload');
+        window.scrollTo(0, 0);
+        window.setTimeout(() => { els.uploadTitle.focus({ preventScroll: true }); }, 30);
+      }
+
+      function showError(error, options) {
+        const opts = options || {};
+        stopLoadingMessages();
+        const code = error && error.code ? error.code : 'ERROR';
+        els.errorTitle.textContent = opts.title || ERROR_TITLES[code] || 'We hit a snag.';
+        els.errorMessage.textContent = (error && error.message) || 'Something went wrong. Please try again.';
+
+        const canRetry = Boolean(opts.canRetry);
+        els.errorRetryBtn.hidden = !canRetry;
+        els.errorChooseBtn.classList.toggle('btn-primary', !canRetry);
+        els.errorChooseBtn.classList.toggle('btn-secondary', canRetry);
+        setUploadStep('error');
+        announce(els.errorTitle.textContent + '. ' + els.errorMessage.textContent);
+        window.setTimeout(() => {
+          (canRetry ? els.errorRetryBtn : els.errorChooseBtn).focus({ preventScroll: true });
+        }, 30);
+      }
+
+      function looksLikeImage(file) {
+        if (file.type && file.type.indexOf('image/') === 0) return true;
+        return /\.(jpe?g|png|gif|webp|bmp|tiff?|heic|heif|avif)$/i.test(file.name || '');
+      }
+
+      function passthroughMime(file) {
+        const type = (file.type || '').toLowerCase();
+        if (type === 'image/jpeg' || type === 'image/jpg') return 'image/jpeg';
+        if (type === 'image/png') return 'image/png';
+        if (!type || type === 'application/octet-stream') {
+          const extension = (file.name || '').split('.').pop().toLowerCase();
+          if (extension === 'jpg' || extension === 'jpeg') return 'image/jpeg';
+          if (extension === 'png') return 'image/png';
+        }
+        return null;
+      }
+
+      function loadImageElement(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const image = new Image();
+          image.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve(image);
+          };
+          image.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(clientError('IMAGE_DECODE', 'We couldn’t open that image. It may be damaged or in a format this browser can’t read. Try a JPG, PNG or a screenshot.'));
+          };
+          image.src = url;
+        });
+      }
+
+      async function loadBitmap(file) {
+        if (typeof createImageBitmap === 'function') {
+          try {
+            return await createImageBitmap(file, { imageOrientation: 'from-image' });
+          } catch (error) {
+            // Try again without options, then fall back to an <img>.
+          }
+          try {
+            return await createImageBitmap(file);
+          } catch (error) {
+            // Fall through to the element-based decoder.
+          }
+        }
+        return loadImageElement(file);
+      }
+
+      function fitDimensions(width, height, maxEdge) {
+        const longest = Math.max(width, height);
+        if (longest <= maxEdge) return { width: width, height: height };
+        const scale = maxEdge / longest;
+        return {
+          width: Math.max(1, Math.round(width * scale)),
+          height: Math.max(1, Math.round(height * scale))
+        };
+      }
+
+      function canvasToJpeg(canvas, quality) {
+        return new Promise((resolve, reject) => {
+          canvas.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(clientError('IMAGE_DECODE', 'Your browser couldn’t prepare this image. Try a JPG or PNG photo.'));
+          }, 'image/jpeg', quality);
+        });
+      }
+
+      function blobToDataUrl(blob, mimeOverride) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = String(reader.result || '');
+            if (mimeOverride && result.indexOf('data:' + mimeOverride + ';') !== 0) {
+              const comma = result.indexOf(',');
+              if (comma === -1) {
+                reject(clientError('IMAGE_DECODE', 'We couldn’t read that file. Try choosing it again.'));
+                return;
+              }
+              resolve('data:' + mimeOverride + ';base64,' + result.slice(comma + 1));
+              return;
+            }
+            resolve(result);
+          };
+          reader.onerror = () => {
+            reject(clientError('IMAGE_DECODE', 'We couldn’t read that file. Try choosing it again.'));
+          };
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function prepareImage(file) {
+        const source = await loadBitmap(file);
+
+        try {
+          const sourceWidth = source.width || source.naturalWidth;
+          const sourceHeight = source.height || source.naturalHeight;
+          if (!sourceWidth || !sourceHeight) {
+            throw clientError('IMAGE_DECODE', 'We couldn’t read the size of that image. Try a JPG or PNG photo.');
+          }
+
+          const originalMime = passthroughMime(file);
+          if (originalMime && file.size <= MAX_SEND_BYTES && Math.max(sourceWidth, sourceHeight) <= MAX_EDGE) {
+            const dataUrl = await blobToDataUrl(file, originalMime);
+            return {
+              dataUrl: dataUrl,
+              width: sourceWidth,
+              height: sourceHeight,
+              bytes: file.size,
+              resized: false
+            };
+          }
+
+          let maxEdge = MAX_EDGE;
+          let quality = 0.86;
+
+          for (let attempt = 0; attempt < 7; attempt += 1) {
+            const dimensions = fitDimensions(sourceWidth, sourceHeight, maxEdge);
+            const canvas = document.createElement('canvas');
+            canvas.width = dimensions.width;
+            canvas.height = dimensions.height;
+
+            const context = canvas.getContext('2d');
+            if (!context) {
+              throw clientError('IMAGE_DECODE', 'Your browser couldn’t prepare this image. Try a JPG or PNG photo.');
+            }
+
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, dimensions.width, dimensions.height);
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(source, 0, 0, dimensions.width, dimensions.height);
+
+            const blob = await canvasToJpeg(canvas, quality);
+            if (blob.size <= MAX_SEND_BYTES) {
+              const dataUrl = await blobToDataUrl(blob);
+              return {
+                dataUrl: dataUrl,
+                width: dimensions.width,
+                height: dimensions.height,
+                bytes: blob.size,
+                resized: true
+              };
+            }
+
+            canvas.width = 1;
+            canvas.height = 1;
+
+            if (quality > 0.68) {
+              quality = Math.max(0.68, quality - 0.1);
+            } else if (maxEdge > 1200) {
+              maxEdge = Math.max(1200, Math.round(maxEdge * 0.82));
+              quality = 0.78;
+            } else {
+              quality = Math.max(0.55, quality - 0.08);
+            }
+          }
+
+          throw clientError('IMAGE_TOO_LARGE', 'This photo is very detailed and couldn’t be shrunk enough to send. Try a screenshot or a lower-resolution photo.');
+        } finally {
+          if (typeof source.close === 'function') source.close();
+        }
+      }
+
+      function handleFileList(fileList) {
+        const file = fileList && fileList[0];
+        if (!file) return;
+
+        if (!looksLikeImage(file)) {
+          showError(
+            clientError('UNSUPPORTED_IMAGE', 'That file doesn’t look like an image. Choose a JPG, PNG, HEIC or screenshot.'),
+            { canRetry: false }
+          );
+          return;
+        }
+
+        if (file.size > MAX_UPLOAD_BYTES) {
+          showError(
+            clientError('FILE_TOO_LARGE', 'That photo is ' + formatBytes(file.size) + '. Please choose one under 8 MB — or take a new photo at a lower resolution.'),
+            { canRetry: false }
+          );
+          return;
+        }
+
+        if (file.size === 0) {
+          showError(
+            clientError('INVALID_IMAGE', 'That file is empty. Choose another photo and try again.'),
+            { canRetry: false }
+          );
+          return;
+        }
+
+        state.example = false;
+        state.result = null;
+        clearPreviewUrl();
+        state.file = file;
+        state.previewUrl = URL.createObjectURL(file);
+
+        els.previewImg.src = state.previewUrl;
+        els.previewImg.alt = 'Preview of ' + (file.name || 'your bill photo');
+        els.previewMeta.textContent = (file.name || 'Bill photo') + ' · ' + formatBytes(file.size) + ' · resized in your browser if needed';
+        setUploadStep('preview');
+        announce('Photo ready to decode.');
+      }
+
+      function clearSelectedFile() {
+        state.file = null;
+        clearPreviewUrl();
+        els.fileInput.value = '';
+        els.cameraInput.value = '';
+        setUploadStep('upload');
+        els.chooseBtn.focus({ preventScroll: true });
+      }
+
+      function buildFallbackMessage(result, flagged) {
+        const period = result.period ? ' for ' + result.period : '';
+        const lines = flagged.map((item) => {
+          const amount = item.amount === null || item.amount === undefined
+            ? ''
+            : ' (' + formatMoney(item.amount, result.currency_code) + ')';
+          return '- ' + item.label + amount + ': ' + item.flag_reason;
+        }).join('\n');
+
+        return 'Hello ' + (result.provider || 'there') + ' team,\n\n' +
+          'I’d like to ask about a few charges on my ' + (result.document_title || 'bill').toLowerCase() + period + ':\n\n' +
+          lines + '\n\n' +
+          'Could you please review these charges, explain them, and correct or credit anything that was charged in error? Please reply in writing when you can.\n\n' +
+          'Thank you.';
+      }
+
+      function flagTypeLabel(item) {
+        if (item.flag_type === 'duplicate') {
+          return item.flag === 'dispute' ? 'Duplicate charge' : 'Possible duplicate';
+        }
+        return FLAG_TYPE_LABELS[item.flag_type] || 'Worth checking';
+      }
+
+      function autoResizeMessage() {
+        const textarea = els.messageText;
+        textarea.style.height = 'auto';
+        textarea.style.height = Math.max(190, textarea.scrollHeight + 2) + 'px';
+      }
+
+      function renderResult(result) {
+        const items = Array.isArray(result.line_items) ? result.line_items : [];
+        const flagged = items.filter((item) => item.flag === 'check' || item.flag === 'dispute');
+        const checkCount = flagged.filter((item) => item.flag === 'check').length;
+        const disputeCount = flagged.filter((item) => item.flag === 'dispute').length;
+        const docLabel = DOC_TYPE_LABELS[result.document_type] || DOC_TYPE_LABELS.other;
+
+        els.docType.textContent = docLabel;
+        els.resultHeading.textContent = result.provider || 'Your provider';
+
+        const metaParts = [];
+        if (result.period) metaParts.push(result.period);
+        metaParts.push(items.length + (items.length === 1 ? ' line read' : ' lines read'));
+        els.docSub.textContent = metaParts.join(' · ');
+
+        const totalMissing = result.total === null || result.total === undefined || !Number.isFinite(Number(result.total));
+        els.docTotal.textContent = totalMissing ? 'Not shown' : formatMoney(result.total, result.currency_code);
+        els.docTotal.classList.toggle('is-empty', totalMissing);
+        els.docSummary.textContent = result.summary || '';
+
+        els.resultStats.textContent = '';
+
+        const addStat = (className, iconName, text) => {
+          const chip = make('span', 'stat-chip' + (className ? ' ' + className : ''));
+          chip.appendChild(icon(iconName));
+          chip.appendChild(document.createTextNode(text));
+          els.resultStats.appendChild(chip);
+        };
+
+        addStat('', 'receipt', items.length + (items.length === 1 ? ' line explained' : ' lines explained'));
+        if (checkCount > 0) addStat('stat-check', 'info', checkCount + ' to check');
+        if (disputeCount > 0) addStat('stat-dispute', 'alert', disputeCount + ' to push back');
+        if (flagged.length === 0) addStat('stat-clear', 'check', 'Nothing unusual flagged');
+
+        els.lineList.textContent = '';
+
+        items.forEach((item, index) => {
+          const row = make('li', 'line-item');
+          row.dataset.flag = item.flag === 'check' || item.flag === 'dispute' ? item.flag : 'none';
+
+          const receiptSide = make('div', 'line-receipt');
+          receiptSide.appendChild(make('span', 'line-index', String(index + 1).padStart(2, '0')));
+
+          const main = make('div', 'line-main');
+          main.appendChild(make('span', 'line-label', item.label || 'Charge'));
+
+          const dots = make('span', 'line-dots');
+          dots.setAttribute('aria-hidden', 'true');
+          main.appendChild(dots);
+
+          const hasAmount = item.amount !== null && item.amount !== undefined && Number.isFinite(Number(item.amount));
+          let amountClass = 'line-amount';
+          if (!hasAmount) amountClass += ' is-empty';
+          else if (Number(item.amount) < 0) amountClass += ' is-credit';
+
+          const amount = make('span', amountClass, hasAmount ? formatMoney(item.amount, result.currency_code) : '—');
+          if (!hasAmount) amount.setAttribute('title', 'Amount not readable on the photo');
+          main.appendChild(amount);
+
+          receiptSide.appendChild(main);
+          row.appendChild(receiptSide);
+
+          const noteSide = make('div', 'line-note');
+
+          if (item.flag === 'check' || item.flag === 'dispute') {
+            const top = make('div', 'note-top');
+            const badge = make('span', 'flag-badge flag-' + item.flag);
+            badge.appendChild(icon(item.flag === 'dispute' ? 'alert' : 'info'));
+            badge.appendChild(document.createTextNode(item.flag === 'dispute' ? 'Push back' : 'Check this'));
+            top.appendChild(badge);
+            top.appendChild(make('span', 'flag-type', flagTypeLabel(item)));
+            noteSide.appendChild(top);
+          }
+
+          noteSide.appendChild(make('p', 'explanation', item.explanation || 'The bill doesn’t give enough detail to explain this line.'));
+
+          if ((item.flag === 'check' || item.flag === 'dispute') && item.flag_reason) {
+            const reason = make('p', 'flag-reason');
+            reason.appendChild(make('strong', null, 'Why it’s flagged: '));
+            reason.appendChild(document.createTextNode(item.flag_reason));
+            noteSide.appendChild(reason);
+          }
+
+          if (item.typical_range && typeof item.typical_range === 'object') {
+            const range = make('div', 'range');
+            const label = make('span', 'range-label');
+            label.appendChild(icon('info'));
+            label.appendChild(document.createTextNode('Typical range'));
+            label.appendChild(make('em', null, 'estimate'));
+            range.appendChild(label);
+
+            const low = Number(item.typical_range.low);
+            const high = Number(item.typical_range.high);
+            const rangeText = low === high
+              ? formatMoney(low, result.currency_code)
+              : formatMoney(low, result.currency_code) + ' – ' + formatMoney(high, result.currency_code);
+            range.appendChild(make('span', 'range-values', rangeText));
+            range.appendChild(make('span', 'range-note', item.typical_range.note || 'Rough estimate; varies by region, provider and time.'));
+            noteSide.appendChild(range);
+          }
+
+          row.appendChild(noteSide);
+          els.lineList.appendChild(row);
+        });
+
+        const hasFlags = flagged.length > 0;
+        els.allClear.hidden = hasFlags;
+        els.messageSection.hidden = !hasFlags;
+
+        if (hasFlags) {
+          els.messageProvider.textContent = result.provider || 'your provider';
+          els.messageText.value = result.message && result.message.trim()
+            ? result.message.trim()
+            : buildFallbackMessage(result, flagged);
+          window.requestAnimationFrame(autoResizeMessage);
+        } else {
+          els.messageText.value = '';
+        }
+      }
+
+      function showResult(result, isExample) {
+        stopLoadingMessages();
+        clearPreviewUrl();
+        state.file = null;
+        state.result = result;
+        state.example = Boolean(isExample);
+        resetCopyButton();
+
+        els.homeView.hidden = true;
+        els.resultView.hidden = false;
+        els.exampleRibbon.hidden = !isExample;
+        renderResult(result);
+
+        window.scrollTo(0, 0);
+        window.setTimeout(() => { els.resultHeading.focus({ preventScroll: true }); }, 30);
+        announce('Bill decoded. Scroll through the line-by-line notes below.');
+      }
+
+      async function startDecode() {
+        if (!state.file) {
+          setUploadStep('upload');
+          return;
+        }
+
+        const run = state.decodeRun + 1;
+        state.decodeRun = run;
+        state.cancelRequested = false;
+        setUploadStep('loading');
+        startLoadingMessages();
+        announce('Reading your bill.');
+
+        try {
+          const prepared = await prepareImage(state.file);
+          if (run !== state.decodeRun) return;
+
+          const controller = new AbortController();
+          state.abortController = controller;
+          const timeoutId = window.setTimeout(() => controller.abort(), 100000);
+
+          let response;
+          let data = null;
+
+          try {
+            response = await fetch('/api/decode', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ image: prepared.dataUrl }),
+              signal: controller.signal
+            });
+            try {
+              data = await response.json();
+            } catch (error) {
+              data = null;
+            }
+          } catch (error) {
+            if (run !== state.decodeRun) return;
+            if (error && error.name === 'AbortError') {
+              throw clientError('TIMEOUT', 'Reading this bill took longer than expected. Please try again with a clearer, tighter photo.');
+            }
+            throw clientError('NETWORK', 'We couldn’t reach the decoder. Check your connection and try again. If you’re running this locally, start it with “npx vercel dev”.');
+          } finally {
+            window.clearTimeout(timeoutId);
+            if (state.abortController === controller) state.abortController = null;
+          }
+
+          if (run !== state.decodeRun) return;
+
+          if (!response.ok) {
+            const apiError = data && data.error ? data.error : null;
+            throw clientError(
+              apiError && apiError.code ? apiError.code : 'INTERNAL',
+              apiError && apiError.message ? apiError.message : 'Something went wrong while reading this bill. Please try again.'
+            );
+          }
+
+          if (!data || !data.result || !Array.isArray(data.result.line_items)) {
+            throw clientError('BAD_RESPONSE', 'The decoder sent back an empty answer. Please try again.');
+          }
+
+          showResult(data.result, false);
+        } catch (error) {
+          if (run !== state.decodeRun) return;
+          stopLoadingMessages();
+          const code = error && error.code ? error.code : 'ERROR';
+          showError(error, { canRetry: !NON_RETRYABLE.has(code) });
+        } finally {
+          if (run === state.decodeRun) stopLoadingMessages();
+        }
+      }
+
+      function cancelDecode() {
+        state.decodeRun += 1;
+        state.cancelRequested = true;
+        if (state.abortController) {
+          state.abortController.abort();
+          state.abortController = null;
+        }
+        stopLoadingMessages();
+        setUploadStep('preview');
+        announce('Cancelled. Your photo is still here, ready when you are.');
+        window.setTimeout(() => { els.decodeBtn.focus({ preventScroll: true }); }, 30);
+      }
+
+      function legacyCopy(text) {
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.top = '-1000px';
+        helper.style.left = '-1000px';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.focus();
+        helper.select();
+        helper.setSelectionRange(0, helper.value.length);
+
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (error) {
+          copied = false;
+        }
+        helper.remove();
+        return copied;
+      }
+
+      async function copyMessage() {
+        const text = els.messageText.value;
+        if (!text.trim()) {
+          announce('There’s no message to copy yet.');
+          return;
+        }
+
+        let copied = false;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          }
+        } catch (error) {
+          copied = false;
+        }
+
+        if (!copied) copied = legacyCopy(text);
+
+        if (state.copyResetTimer) {
+          clearTimeout(state.copyResetTimer);
+          state.copyResetTimer = null;
+        }
+
+        if (copied) {
+          els.copyLabel.textContent = 'Copied';
+          els.copyIconUse.setAttribute('href', '#i-check');
+          els.copyBtn.classList.add('is-copied');
+          announce('Message copied to clipboard.');
+          state.copyResetTimer = window.setTimeout(resetCopyButton, 2200);
+        } else {
+          els.messageText.focus();
+          els.messageText.select();
+          els.copyLabel.textContent = 'Select & copy';
+          announce('We couldn’t copy automatically. The message is selected — press Control C or Command C to copy it.');
+          state.copyResetTimer = window.setTimeout(resetCopyButton, 3600);
+        }
+      }
+
+      function initEvents() {
+        els.brand.addEventListener('click', (event) => {
+          event.preventDefault();
+          showHome();
+        });
+
+        els.cameraBtn.addEventListener('click', () => els.cameraInput.click());
+        els.chooseBtn.addEventListener('click', () => els.fileInput.click());
+
+        els.dropzone.addEventListener('click', (event) => {
+          if (event.target.closest('button')) return;
+          els.fileInput.click();
+        });
+
+        els.cameraInput.addEventListener('change', () => {
+          handleFileList(els.cameraInput.files);
+          els.cameraInput.value = '';
+        });
+
+        els.fileInput.addEventListener('change', () => {
+          handleFileList(els.fileInput.files);
+          els.fileInput.value = '';
+        });
+
+        els.decodeBtn.addEventListener('click', startDecode);
+        els.changeBtn.addEventListener('click', () => els.fileInput.click());
+        els.removeBtn.addEventListener('click', clearSelectedFile);
+        els.cancelBtn.addEventListener('click', cancelDecode);
+        els.errorRetryBtn.addEventListener('click', startDecode);
+        els.errorChooseBtn.addEventListener('click', () => els.fileInput.click());
+        els.newBillBtn.addEventListener('click', showHome);
+
+        els.sampleBtn.addEventListener('click', () => {
+          state.decodeRun += 1;
+          showResult(SAMPLE_RESULT, true);
+        });
+
+        els.copyBtn.addEventListener('click', copyMessage);
+        els.messageText.addEventListener('input', () => {
+          autoResizeMessage();
+          if (els.copyBtn.classList.contains('is-copied') || els.copyLabel.textContent !== 'Copy message') {
+            resetCopyButton();
+          }
+        });
+
+        const stopDrag = (event) => {
+          event.preventDefault();
+          if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+        };
+
+        els.dropzone.addEventListener('dragenter', (event) => {
+          stopDrag(event);
+          els.dropzone.classList.add('is-dragover');
+        });
+
+        els.dropzone.addEventListener('dragover', (event) => {
+          stopDrag(event);
+          els.dropzone.classList.add('is-dragover');
+        });
+
+        els.dropzone.addEventListener('dragleave', (event) => {
+          if (event.relatedTarget && els.dropzone.contains(event.relatedTarget)) return;
+          els.dropzone.classList.remove('is-dragover');
+        });
+
+        els.dropzone.addEventListener('drop', (event) => {
+          event.preventDefault();
+          els.dropzone.classList.remove('is-dragover');
+          if (event.dataTransfer && event.dataTransfer.files) {
+            handleFileList(event.dataTransfer.files);
+          }
+        });
+
+        window.addEventListener('dragover', (event) => {
+          if (!els.homeView.hidden) event.preventDefault();
+        });
+
+        window.addEventListener('drop', (event) => {
+          if (!els.homeView.hidden) event.preventDefault();
+        });
+
+        window.addEventListener('resize', () => {
+          if (!els.messageSection.hidden) autoResizeMessage();
+        });
+      }
+
+      initTheme();
+      els.year.textContent = String(new Date().getFullYear());
+      initEvents();
+    })();
+  </script>
+</body>
+</html>
