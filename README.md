@@ -212,3 +212,4 @@ Do not commit `.env`, `.env.local` or `.vercel`.
 ## License
 
 MIT © 2026 Harshika Santoshi. See [LICENSE](LICENSE).
+
